@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H O L L O W</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Space Mono', monospace;
+            background: linear-gradient(180deg, #0a0a0a 0%, #1a1a1a 50%, #0f0f0f 100%);
+            overflow: hidden;
+            cursor: none;
+            height: 100vh;
+            position: relative;
+            color: #666;
+        }
+
+        /* Three.js canvas */
+        #threejs-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Custom cursor */
+        .cursor {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            background: #444;
+            pointer-events: none;
+            z-index: 10000;
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            border-radius: 50%;
+            mix-blend-mode: difference;
+        }
+
+        .cursor-trail {
+            position: fixed;
+            width: 1px;
+            height: 1px;
+            background: #222;
+            pointer-events: none;
+            z-index: 9999;
+            animation: trailFade 3s ease-out forwards;
+            border-radius: 50%;
+        }
+
+        @keyframes trailFade {
+            0% { opacity: 0.8; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+
+        /* Desktop grid */
+        .desktop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            grid-template-rows: 1fr 60px;
+            gap: 20px;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        /* Main content area */
+        .content-area {
+            grid-column: 1;
+            grid-row: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            grid-column: 2;
+            grid-row: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Taskbar */
+        .taskbar {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            background: linear-gradient(180deg, rgba(20, 20, 20, 0.9), rgba(10, 10, 10, 0.9));
+            border: 1px solid rgba(50, 50, 50, 0.3);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            transition: all 2s ease;
+        }
+
+        /* Hollow window class */
+        .hollow-window {
+            background: linear-gradient(180deg, rgba(15, 15, 15, 0.95), rgba(25, 25, 25, 0.95));
+            border: 1px solid rgba(60, 60, 60, 0.4);
+            backdrop-filter: blur(15px);
+            transition: all 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hollow-window::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.02), transparent);
+            animation: ghostSweep 8s linear infinite;
+        }
+
+        @keyframes ghostSweep {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .hollow-window:hover {
+            border-color: rgba(80, 80, 80, 0.6);
+            background: linear-gradient(180deg, rgba(20, 20, 20, 0.95), rgba(30, 30, 30, 0.95));
+        }
+
+        /* Clock widget */
+        .clock-widget {
+            height: 120px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .time-display {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+            animation: timeFade 4s ease-in-out infinite;
+        }
+
+        @keyframes timeFade {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .date-display {
+            font-size: 12px;
+            color: #555;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Terminal widget */
+        .terminal-widget {
+            height: 200px;
+            padding: 15px;
+            font-size: 11px;
+            color: #444;
+            font-family: 'Space Mono', monospace;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #333 transparent;
+        }
+
+        .terminal-widget::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .terminal-widget::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .terminal-widget::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 2px;
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            animation: terminalFade 0.8s ease-in;
+        }
+
+        @keyframes terminalFade {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .terminal-prompt {
+            color: #222;
+        }
+
+        /* Bone chart widget */
+        .bone-chart {
+            height: 160px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .chart-title {
+            font-size: 10px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .chart-bars {
+            display: flex;
+            align-items: end;
+            gap: 3px;
+            height: 80px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(180deg, #333, #111);
+            border: 1px solid rgba(50, 50, 50, 0.3);
+            transition: all 2s ease;
+            animation: barGrow 3s ease-out;
+        }
+
+        @keyframes barGrow {
+            from { height: 0; }
+            to { height: var(--bar-height); }
+        }
+
+        .chart-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 9px;
+            color: #444;
+        }
+
+        /* Ash monitor */
+        .ash-monitor {
+            height: 140px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .ash-level {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2a2a2a;
+            margin-bottom: 8px;
+            animation: ashPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes ashPulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        .ash-label {
+            font-size: 10px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Main content widgets */
+        .main-widgets {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: 300px;
+        }
+
+        /* Decay tracker */
+        .decay-tracker {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .decay-title {
+            font-size: 12px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .decay-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .decay-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(40, 40, 40, 0.3);
+            transition: all 1s ease;
+        }
+
+        .decay-item:hover {
+            color: #888;
+        }
+
+        .decay-name {
+            font-size: 11px;
+            color: #444;
+        }
+
+        .decay-percentage {
+            font-size: 10px;
+            color: #333;
+            font-weight: 700;
+        }
+
+        /* Void calendar */
+        .void-calendar {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .calendar-title {
+            font-size: 12px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            color: #333;
+            border: 1px solid rgba(30, 30, 30, 0.3);
+            transition: all 1s ease;
+            cursor: pointer;
+        }
+
+        .calendar-day:hover {
+            background: rgba(40, 40, 40, 0.3);
+            color: #555;
+        }
+
+        .calendar-day.today {
+            background: rgba(60, 60, 60, 0.3);
+            color: #666;
+        }
+
+        /* Memory usage */
+        .memory-usage {
+            height: 200px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .memory-title {
+            font-size: 12px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .memory-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .memory-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .memory-label {
+            font-size: 9px;
+            color: #444;
+            text-transform: uppercase;
+        }
+
+        .memory-track {
+            height: 8px;
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid rgba(40, 40, 40, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .memory-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #333, #222);
+            transition: width 3s ease;
+            animation: memoryPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes memoryPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Taskbar elements */
+        .taskbar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .taskbar-center {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .taskbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .taskbar-button {
+            background: none;
+            border: none;
+            color: #444;
+            font-size: 10px;
+            font-family: 'Space Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 1s ease;
+            padding: 8px 12px;
+        }
+
+        .taskbar-button:hover {
+            color: #666;
+            background: rgba(40, 40, 40, 0.3);
+        }
+
+        .system-tray {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 9px;
+            color: #444;
+        }
+
+        .tray-indicator {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #333;
+            animation: indicatorPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes indicatorPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Floating elements */
+        .floating-widget {
+            position: fixed;
+            z-index: 200;
+            pointer-events: none;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-10px) rotate(1deg); }
+            66% { transform: translateY(-5px) rotate(-1deg); }
+        }
+
+        .bone-fragment {
+            position: absolute;
+            width: 20px;
+            height: 4px;
+            background: linear-gradient(90deg, #333, #222);
+            transform-origin: center;
+            animation: boneDrift 30s linear infinite;
+        }
+
+        @keyframes boneDrift {
+            0% { transform: translateX(-100px) rotate(0deg) opacity(0); }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateX(100vw) rotate(360deg) opacity(0); }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .desktop {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto 60px;
+            }
+            
+            .sidebar {
+                grid-column: 1;
+                grid-row: 2;
+                flex-direction: row;
+                overflow-x: auto;
+            }
+            
+            .sidebar .hollow-window {
+                min-width: 200px;
+            }
+            
+            .main-widgets {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            animation: loadingFade 4s ease-in-out forwards;
+        }
+
+        @keyframes loadingFade {
+            0%, 70% { opacity: 1; }
+            100% { opacity: 0; pointer-events: none; }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: loadingPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes loadingPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Loading overlay -->
+    <div class="loading-overlay">
+        <div class="loading-text">H O L L O W</div>
+    </div>
+
+    <!-- Three.js container -->
+    <div id="threejs-container"></div>
+
+    <!-- Custom cursor -->
+    <div class="cursor" id="cursor"></div>
+
+    <!-- Desktop layout -->
+    <div class="desktop">
+        <!-- Main content area -->
+        <div class="content-area">
+            <!-- Main widgets grid -->
+            <div class="main-widgets">
+                <!-- Decay tracker -->
+                <div class="hollow-window decay-tracker">
+                    <div class="decay-title">System Decay</div>
+                    <div class="decay-items">
+                        <div class="decay-item">
+                            <span class="decay-name">memory fragmentation</span>
+                            <span class="decay-percentage">67%</span>
+                        </div>
+                        <div class="decay-item">
+                            <span class="decay-name">soul integrity</span>
+                            <span class="decay-percentage">23%</span>
+                        </div>
+                        <div class="decay-item">
+                            <span class="decay-name">time dilation</span>
+                            <span class="decay-percentage">89%</span>
+                        </div>
+                        <div class="decay-item">
+                            <span class="decay-name">void expansion</span>
+                            <span class="decay-percentage">45%</span>
+                        </div>
+                        <div class="decay-item">
+                            <span class="decay-name">ash accumulation</span>
+                            <span class="decay-percentage">91%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Void calendar -->
+                <div class="hollow-window void-calendar">
+                    <div class="calendar-header">
+                        <div class="calendar-title">Void Calendar</div>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid">
+                        <!-- Calendar days will be generated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Memory usage -->
+            <div class="hollow-window memory-usage">
+                <div class="memory-title">Memory Usage</div>
+                <div class="memory-bars">
+                    <div class="memory-bar">
+                        <div class="memory-label">System</div>
+                        <div class="memory-track">
+                            <div class="memory-fill" style="width: 34%"></div>
+                        </div>
+                    </div>
+                    <div class="memory-bar">
+                        <div class="memory-label">Processes</div>
+                        <div class="memory-track">
+                            <div class="memory-fill" style="width: 67%"></div>
+                        </div>
+                    </div>
+                    <div class="memory-bar">
+                        <div class="memory-label">Cache</div>
+                        <div class="memory-track">
+                            <div class="memory-fill" style="width: 12%"></div>
+                        </div>
+                    </div>
+                    <div class="memory-bar">
+                        <div class="memory-label">Virtual</div>
+                        <div class="memory-track">
+                            <div class="memory-fill" style="width: 89%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Clock widget -->
+            <div class="hollow-window clock-widget">
+                <div class="time-display" id="timeDisplay">00:00:00</div>
+                <div class="date-display" id="dateDisplay">null</div>
+            </div>
+
+            <!-- Terminal widget -->
+            <div class="hollow-window terminal-widget" id="terminal">
+                <div class="terminal-line">
+                    <span class="terminal-prompt">~$</span> system.init()
+                </div>
+                <div class="terminal-line">loading hollow protocols...</div>
+                <div class="terminal-line">ash.exe initialized</div>
+                <div class="terminal-line">void.dll loaded</div>
+                <div class="terminal-line">
+                    <span class="terminal-prompt">~$</span> status
+                </div>
+                <div class="terminal-line">system: deteriorating</div>
+                <div class="terminal-line">memory: fragmented</div>
+                <div class="terminal-line">time: slowing</div>
+                <div class="terminal-line">
+                    <span class="terminal-prompt">~$</span> _
+                </div>
+            </div>
+
+            <!-- Bone chart -->
+            <div class="hollow-window bone-chart">
+                <div class="chart-title">Bone Density</div>
+                <div class="chart-bars">
+                    <div class="chart-bar" style="--bar-height: 45%"></div>
+                    <div class="chart-bar" style="--bar-height: 67%"></div>
+                    <div class="chart-bar" style="--bar-height: 23%"></div>
+                    <div class="chart-bar" style="--bar-height: 78%"></div>
+                    <div class="chart-bar" style="--bar-height: 34%"></div>
+                    <div class="chart-bar" style="--bar-height: 56%"></div>
+                    <div class="chart-bar" style="--bar-height: 89%"></div>
+                </div>
+                <div class="chart-labels">
+                    <span>mon</span>
+                    <span>tue</span>
+                    <span>wed</span>
+                    <span>thu</span>
+                    <span>fri</span>
+                    <span>sat</span>
+                    <span>sun</span>
+                </div>
+            </div>
+
+            <!-- Ash monitor -->
+            <div class="hollow-window ash-monitor">
+                <div class="ash-level" id="ashLevel">73%</div>
+                <div class="ash-label">ash accumulation</div>
+            </div>
+        </div>
+
+        <!-- Taskbar -->
+        <div class="taskbar">
+            <div class="taskbar-left">
+                <button class="taskbar-button">hollow</button>
+                <button class="taskbar-button">void</button>
+                <button class="taskbar-button">ash</button>
+            </div>
+            <div class="taskbar-center">
+                <div style="font-size: 10px; color: #333; text-transform: uppercase; letter-spacing: 2px;">
+                    s l o w &nbsp;&nbsp;&nbsp; t i m e
+                </div>
+            </div>
+            <div class="taskbar-right">
+                <div class="system-tray">
+                    <div class="tray-indicator"></div>
+                    <span>system</span>
+                    <div class="tray-indicator"></div>
+                    <span>memory</span>
+                    <div class="tray-indicator"></div>
+                    <span>decay</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Three.js variables
+        let scene, camera, renderer;
+        let ashParticles = [];
+        let boneFragments = [];
+        let voidSphere;
+        let animationId;
+
+        // Mouse tracking
+        let mouseX = 0, mouseY = 0;
+        let cursor = document.getElementById('cursor');
+        let trailPoints = [];
+
+        // Initialize Three.js ash particle system
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            document.getElementById('threejs-container').appendChild(renderer.domElement);
+
+            // Create ash particle system
+            createAshParticles();
+            
+            // Create floating bone fragments
+            createBoneFragments();
+            
+            // Create central void sphere
+            createVoidSphere();
+
+            camera.position.z = 5;
+            animate();
+        }
+
+        function createAshParticles() {
+            const particleCount = 150;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = new Float32Array(particleCount * 3);
+            const sizes = new Float32Array(particleCount);
+
+            for (let i = 0; i < particleCount; i++) {
+                const i3 = i * 3;
+                positions[i3] = (Math.random() - 0.5) * 20;
+                positions[i3 + 1] = Math.random() * 20 - 10;
+                positions[i3 + 2] = (Math.random() - 0.5) * 20;
+                
+                velocities[i3] = (Math.random() - 0.5) * 0.005;
+                velocities[i3 + 1] = -Math.random() * 0.01 - 0.005;
+                velocities[i3 + 2] = (Math.random() - 0.5) * 0.005;
+                
+                sizes[i] = Math.random() * 0.05 + 0.02;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+            const material = new THREE.PointsMaterial({
+                color: 0x333333,
+                size: 0.05,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.NormalBlending,
+                sizeAttenuation: true
+            });
+
+            const particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+            ashParticles.push(particles);
+        }
+
+        function createBoneFragments() {
+            for (let i = 0; i < 8; i++) {
+                const geometry = new THREE.BoxGeometry(0.1, 0.02, 0.02);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0x222222,
+                    transparent: true,
+                    opacity: 0.4
+                });
+                const fragment = new THREE.Mesh(geometry, material);
+                fragment.position.set(
+                    (Math.random() - 0.5) * 15,
+                    (Math.random() - 0.5) * 15,
+                    (Math.random() - 0.5) * 15
+                );
+                fragment.rotation.set(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+                boneFragments.push(fragment);
+                scene.add(fragment);
+            }
+        }
+
+        function createVoidSphere() {
+            const geometry = new THREE.SphereGeometry(0.5, 16, 16);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x111111,
+                transparent: true,
+                opacity: 0.2,
+                wireframe: true
+            });
+            voidSphere = new THREE.Mesh(geometry, material);
+            voidSphere.position.set(0, 0, -2);
+            scene.add(voidSphere);
+        }
+
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+
+            // Animate ash particles
+            ashParticles.forEach(system => {
+                const positions = system.geometry.attributes.position.array;
+                const velocities = system.geometry.attributes.velocity.array;
+
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i] += velocities[i];
+                    positions[i + 1] += velocities[i + 1];
+                    positions[i + 2] += velocities[i + 2];
+
+                    // Reset particles that fall too far
+                    if (positions[i + 1] < -10) {
+                        positions[i + 1] = 10;
+                        positions[i] = (Math.random() - 0.5) * 20;
+                        positions[i + 2] = (Math.random() - 0.5) * 20;
+                    }
+                }
+
+                system.geometry.attributes.position.needsUpdate = true;
+                system.rotation.y += 0.0005;
+            });
+
+            // Animate bone fragments
+            boneFragments.forEach((fragment, index) => {
+                fragment.rotation.x += 0.002 + index * 0.0002;
+                fragment.rotation.y += 0.001 + index * 0.0001;
+                fragment.rotation.z += 0.0015 + index * 0.0001;
+                
+                // Slow floating motion
+                fragment.position.y += Math.sin(Date.now() * 0.0005 + index) * 0.001;
+                fragment.position.x += Math.cos(Date.now() * 0.0003 + index) * 0.0005;
+            });
+
+            // Animate void sphere
+            if (voidSphere) {
+                voidSphere.rotation.x += 0.001;
+                voidSphere.rotation.y += 0.0015;
+                const scale = 1 + Math.sin(Date.now() * 0.0008) * 0.1;
+                voidSphere.scale.set(scale, scale, scale);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Mouse tracking and cursor trail
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            cursor.style.left = mouseX + 'px';
+            cursor.style.top = mouseY + 'px';
+            
+            // Create cursor trail
+            if (Math.random() > 0.8) {
+                createCursorTrail(mouseX, mouseY);
+            }
+        });
+
+        function createCursorTrail(x, y) {
+            const trail = document.createElement('div');
+            trail.className = 'cursor-trail';
+            trail.style.left = x + 'px';
+            trail.style.top = y + 'px';
+            document.body.appendChild(trail);
+            
+            setTimeout(() => {
+                if (trail.parentNode) {
+                    trail.parentNode.removeChild(trail);
+                }
+            }, 3000);
+        }
+
+        // Clock functionality
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            const dateString = now.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            }).toLowerCase();
+            
+            document.getElementById('timeDisplay').textContent = timeString;
+            document.getElementById('dateDisplay').textContent = dateString;
+        }
+
+        // Terminal functionality
+        function addTerminalLine(text) {
+            const terminal = document.getElementById('terminal');
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            line.textContent = text;
+            terminal.appendChild(line);
+            
+            // Keep only last 10 lines
+            while (terminal.children.length > 10) {
+                terminal.removeChild(terminal.firstChild);
+            }
+            
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        // Generate calendar
+        function generateCalendar() {
+            const calendar = document.getElementById('calendarGrid');
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            const firstDay = new Date(currentYear, currentMonth, 1);
+            const lastDay = new Date(currentYear, currentMonth + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            for (let i = 0; i < 42; i++) {
+                const date = new Date(startDate);
+                date.setDate(startDate.getDate() + i);
+                
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                dayElement.textContent = date.getDate();
+                
+                if (date.getMonth() !== currentMonth) {
+                    dayElement.style.opacity = '0.2';
+                }
+                
+                if (date.toDateString() === today.toDateString()) {
+                    dayElement.classList.add('today');
+                }
+                
+                calendar.appendChild(dayElement);
+            }
+        }
+
+        // Ash level update
+        function updateAshLevel() {
+            const ashLevel = document.getElementById('ashLevel');
+            const currentLevel = parseInt(ashLevel.textContent);
+            const newLevel = currentLevel + (Math.random() > 0.5 ? 1 : -1);
+            const clampedLevel = Math.max(0, Math.min(100, newLevel));
+            ashLevel.textContent = clampedLevel + '%';
+        }
+
+        // Create floating bone fragments in DOM
+        function createFloatingBones() {
+            for (let i = 0; i < 5; i++) {
+                const bone = document.createElement('div');
+                bone.className = 'bone-fragment';
+                bone.style.top = Math.random() * window.innerHeight + 'px';
+                bone.style.left = '-20px';
+                bone.style.animationDelay = Math.random() * 10 + 's';
+                bone.style.animationDuration = (20 + Math.random() * 20) + 's';
+                document.body.appendChild(bone);
+                
+                setTimeout(() => {
+                    if (bone.parentNode) {
+                        bone.parentNode.removeChild(bone);
+                    }
+                }, 50000);
+            }
+        }
+
+        // Slow terminal updates
+        function slowTerminalUpdates() {
+            const messages = [
+                'process.decay() executed',
+                'memory.fragment() running',
+                'time.dilate() active',
+                'void.expand() initiated',
+                'ash.accumulate() ongoing',
+                'soul.deteriorate() in progress',
+                'system.hollow() complete'
+            ];
+            
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            addTerminalLine(randomMessage);
+        }
+
+        // Window resize handler
+        window.addEventListener('resize', () => {
+            if (renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', () => {
+            initThreeJS();
+            updateClock();
+            generateCalendar();
+            createFloatingBones();
+            
+            // Update clock every second
+            setInterval(updateClock, 1000);
+            
+            // Update ash level periodically
+            setInterval(updateAshLevel, 5000);
+            
+            // Slow terminal updates
+            setInterval(slowTerminalUpdates, 8000);
+            
+            // Create floating bones periodically
+            setInterval(createFloatingBones, 15000);
+            
+            // Hide cursor initially
+            document.body.style.cursor = 'none';
+        });
+    </script>
+</body>
+</html>
